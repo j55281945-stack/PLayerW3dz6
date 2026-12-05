@@ -41,7 +41,7 @@ struct FileTransferView: View {
                     } else {
                         VStack(spacing: 10) {
                             Image(systemName: "icloud.and.arrow.up")
-                                .font(.system(size: 50))
+                                .font(.system(size: 48))
                                 .foregroundStyle(.white.opacity(0.65))
                             Text("فایل خود را انتخاب کنید")
                                 .font(.system(size: 14, weight: .semibold))
@@ -55,8 +55,8 @@ struct FileTransferView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 220)
-                .glassEffect(.regular, in: .rect(cornerRadius: 28))
+                .frame(height: 200)
+                .glassEffect(.regular, in: .rect(cornerRadius: 26))
 
                 Button {
                     showPicker = true
@@ -65,37 +65,34 @@ struct FileTransferView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
+                        .padding(.vertical, 13)
                 }
                 .disabled(uploading)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+                .glassEffect(.regular.interactive(), in: .capsule)
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
             .padding(.bottom, 40)
         }
         .scrollContentBackground(.hidden)
-        .fileImporter(
-            isPresented: $showPicker,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: false
-        ) { result in
-            showPicker = false
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            uploading = true
-            progress = 0
-            Task {
-                do {
-                    try await client.uploadFile(at: url) { value in
-                        Task { @MainActor in progress = value }
-                    }
-                    lastUploaded = url.lastPathComponent
-                } catch {
-                    uploadError = "ارسال فایل ناموفق بود. اتصال به سرور را بررسی کنید."
-                }
-                uploading = false
+        .sheet(isPresented: $showPicker) {
+            DocumentPicker(contentTypes: [.item]) { url in
+                uploading = true
                 progress = 0
+                Task {
+                    do {
+                        try await client.uploadFile(at: url) { value in
+                            Task { @MainActor in progress = value }
+                        }
+                        lastUploaded = url.lastPathComponent
+                    } catch {
+                        uploadError = "ارسال فایل ناموفق بود. اتصال به سرور را بررسی کنید."
+                    }
+                    uploading = false
+                    progress = 0
+                }
             }
+            .ignoresSafeArea()
         }
         .alert("خطا در ارسال", isPresented: Binding(
             get: { uploadError != nil },
