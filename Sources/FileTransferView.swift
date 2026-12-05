@@ -7,6 +7,7 @@ struct FileTransferView: View {
     @State private var uploading = false
     @State private var progress: Double = 0
     @State private var lastUploaded: String?
+    @State private var uploadError: String?
 
     var body: some View {
         ScrollView {
@@ -41,14 +42,14 @@ struct FileTransferView: View {
                         VStack(spacing: 10) {
                             Image(systemName: "icloud.and.arrow.up")
                                 .font(.system(size: 50))
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(.white.opacity(0.65))
                             Text("فایل خود را انتخاب کنید")
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.7))
+                                .foregroundStyle(.white.opacity(0.75))
                             if let lastUploaded {
                                 Text("آخرین ارسال: \(lastUploaded)")
                                     .font(.system(size: 12))
-                                    .foregroundStyle(.white.opacity(0.4))
+                                    .foregroundStyle(.green.opacity(0.85))
                             }
                         }
                     }
@@ -64,7 +65,7 @@ struct FileTransferView: View {
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 15)
                 }
                 .disabled(uploading)
                 .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
@@ -74,8 +75,13 @@ struct FileTransferView: View {
             .padding(.bottom, 40)
         }
         .scrollContentBackground(.hidden)
-        .fileImporter(isPresented: $showPicker, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
+        .fileImporter(
+            isPresented: $showPicker,
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: false
+        ) { result in
+            showPicker = false
+            guard case .success(let urls) = result, let url = urls.first else { return }
             uploading = true
             progress = 0
             Task {
@@ -85,11 +91,19 @@ struct FileTransferView: View {
                     }
                     lastUploaded = url.lastPathComponent
                 } catch {
-                    // می‌توان اینجا Alert خطا نشان داد
+                    uploadError = "ارسال فایل ناموفق بود. اتصال به سرور را بررسی کنید."
                 }
                 uploading = false
                 progress = 0
             }
+        }
+        .alert("خطا در ارسال", isPresented: Binding(
+            get: { uploadError != nil },
+            set: { if !$0 { uploadError = nil } }
+        )) {
+            Button("باشه", role: .cancel) {}
+        } message: {
+            Text(uploadError ?? "")
         }
     }
 }
