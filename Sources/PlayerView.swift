@@ -7,14 +7,7 @@ struct PlayerView: View {
     @State private var sliderPosition: Double = 0
     @State private var isSliding = false
 
-    private let audioTypes: [UTType] = [
-        .audio,
-        .mp3,
-        .mpeg4Audio,
-        .wav,
-        .aiff,
-        .data
-    ]
+    private let audioTypes: [UTType] = [.audio, .item]
 
     var body: some View {
         ScrollView {
